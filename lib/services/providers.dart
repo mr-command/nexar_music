@@ -20,15 +20,19 @@ import 'utils.dart';
 
 enum AppStyle { light, dark }
 
+const AppStyle initialAppStyle = AppStyle.light;
 
+final themeProvider = StateProvider<AppStyle>((ref) => initialAppStyle);
 
-final themeProvider = StateProvider<AppStyle>((ref) => AppStyle.dark);
-
-final designProvider = Provider<DesignSystem>((ref) {
-  return switch (ref.watch(themeProvider)) {
+DesignSystem designForStyle(AppStyle style) {
+  return switch (style) {
     AppStyle.light => const NeumorphismDesign(),
     AppStyle.dark => const LiquidGlassDesign(),
   };
+}
+
+final designProvider = Provider<DesignSystem>((ref) {
+  return designForStyle(ref.watch(themeProvider));
 });
 
 // ---------------------------------------------------------------------------

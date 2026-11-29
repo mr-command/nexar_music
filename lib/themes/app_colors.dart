@@ -1,8 +1,8 @@
+import 'package:animated_theme_switcher_plus/animated_theme_switcher_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexar_app/components/design_system.dart';
-
-
+import 'package:nexar_app/services/providers.dart';
 
 ThemeData buildAppTheme(DesignSystem design) {
   final isDark = design is LiquidGlassDesign;
@@ -21,6 +21,36 @@ ThemeData buildAppTheme(DesignSystem design) {
       'Ubuntu',
       'Roboto',
     ],
+  );
+}
+
+void switchAppTheme(
+  BuildContext context,
+  WidgetRef ref,
+  AppStyle style, {
+  Offset? offset,
+  Duration delay = Duration.zero,
+}) {
+  if (ref.read(themeProvider) == style) return;
+
+  if (delay > Duration.zero) {
+    Future<void>.delayed(delay, () {
+      if (!context.mounted) return;
+      switchAppTheme(context, ref, style, offset: offset);
+    });
+    return;
+  }
+
+  final model = ThemeModelInheritedNotifier.of(context);
+
+  if (model.controller.isAnimating) return;
+
+  ref.read(themeProvider.notifier).state = style;
+
+  PremiumThemeSwitchingArea.changeTheme(
+    context,
+    theme: buildAppTheme(designForStyle(style)),
+    offset: offset,
   );
 }
 

@@ -2,20 +2,22 @@
 // Header (search + filters + theme switcher)
 // ---------------------------------------------------------------------------
 
-import 'dart:math';
-
 import 'package:animated_theme_switcher_plus/animated_theme_switcher_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:nexar_app/components/animated_widgets.dart';
 import 'package:nexar_app/components/design_system.dart';
 import 'package:nexar_app/features/library/viewmodel/lib_providers.dart';
-import 'package:nexar_app/features/library/views/components/sheet_buttons.dart';
 import 'package:nexar_app/sections/homescreen_header_widgets.dart';
 import 'package:nexar_app/services/providers.dart';
 import 'package:nexar_app/themes/app_colors.dart';
 import 'package:solar_icons/solar_icons.dart';
+
+enum _HeaderMenuAction { light, dark, refresh, sort }
+
+/// The popup route fades out over this long; acting after it prevents the
+/// closing menu from being baked into the theme-reveal screenshot.
+const Duration _menuCloseDelay = Duration(milliseconds: 300);
 
 class Header extends ConsumerStatefulWidget {
   const Header({super.key, required this.compact, required this.songCount, required this.pageName});
@@ -30,6 +32,35 @@ class Header extends ConsumerStatefulWidget {
 
 class _HeaderState extends ConsumerState<Header> {
   late final TextEditingController _searchController;
+  final GlobalKey _moreButtonKey = GlobalKey();
+
+  Future<void> _openSortMenu(DesignSystem design) async {
+    final button = _moreButtonKey.currentContext?.findRenderObject();
+    final overlay =
+        Overlay.of(context, rootOverlay: true).context.findRenderObject();
+    if (button is! RenderBox || overlay is! RenderBox) return;
+
+    final topLeft = button.localToGlobal(Offset.zero, ancestor: overlay);
+    final bottomRight = button.localToGlobal(
+      button.size.bottomRight(Offset.zero),
+      ancestor: overlay,
+    );
+
+    final action = await showMenu<SortMenuAction>(
+      context: context,
+      position: RelativeRect.fromRect(
+        Rect.fromPoints(topLeft, bottomRight),
+        Offset.zero & overlay.size,
+      ),
+      color: design.menuColor,
+      elevation: 6,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      items: buildSortMenuItems(design, ref.read(sortProvider)),
+    );
+
+    if (!mounted || action == null) return;
+    applySortMenuAction(ref, action);
+  }
 
   @override
   void initState() {
@@ -91,19 +122,7 @@ class _HeaderState extends ConsumerState<Header> {
               //       ),
               //     ),
               //   ),
-              // IconButton.filledTonal(
-              //   tooltip: 'Refresh library',
-              //   onPressed: () =>
-              //       ref.read(libraryControllerProvider.notifier).refresh(),
-              //   style: IconButton.styleFrom(
-              //     backgroundColor: design.controlBackground,
-              //   ),
-              //   icon: Icon(Icons.refresh_rounded, color: design.textPrimary),
-              // ),
-              // const SizedBox(width: 8),
-              // SortMenu(design: design),
-              // const SizedBox(width: 8,),
-              // ThemeMenu(design: design,appStyle: appStyle,)
+
               AnimatedSearchBar(
                 hintText: 'Search songs...',
                 width: MediaQuery.widthOf(context) * 0.48,
@@ -114,56 +133,105 @@ class _HeaderState extends ConsumerState<Header> {
               ),
 
               ThemeSwitcher(
-              clipper: const ThemeSwitcherCirclePlusClipper(),
-              builder: (switcherContext) {
-                return PopupMenuButton<AppStyle>(
-                  borderRadius: BorderRadius.circular(16),
-                  icon: const Icon(Icons.more_vert),
+                clipper: const ThemeSwitcherCirclePlusClipper(),
+                builder: (switcherContext) {
+                  return PopupMenuButton<_HeaderMenuAction>(
+                    key: _moreButtonKey,
+                    tooltip: 'Menu',
+                    borderRadius: BorderRadius.circular(16),
+                    color: design.menuColor,
+                    elevation: 6,
+                    icon: const Icon(Icons.more_vert),
 
-                  onSelected: (value) {
-                    final model = ThemeModelInheritedNotifier.of(switcherContext);
+                    onSelected: (action) {
+                      switch (action) {
+                        case _HeaderMenuAction.light:
+                          switchAppTheme(
+                            switcherContext,
+                            ref,
+                            AppStyle.light,
+                            delay: _menuCloseDelay,
+                          );
+                        case _HeaderMenuAction.dark:
+                          switchAppTheme(
+                            switcherContext,
+                            ref,
+                            AppStyle.dark,
+                            delay: _menuCloseDelay,
+                          );
+                        case _HeaderMenuAction.refresh:
+                          ref.read(libraryControllerProvider.notifier).refresh();
+                        case _HeaderMenuAction.sort:
+                          Future<void>.delayed(_menuCloseDelay, () {
+                            if (!mounted) return;
+                            _openSortMenu(design);
+                          });
+                      }
+                    },
 
-                    if (model.controller.isAnimating) return;
+                    itemBuilder: (context) => [
+                      if (appStyle == AppStyle.dark)
+                        const PopupMenuItem(
+                          value: _HeaderMenuAction.light,
+                          child: Row(
+                            children: [
+                              Text('Light Mode'),
+                              SizedBox(width: 40),
+                              Icon(SolarIconsOutline.lightbulbBold),
+                            ],
+                          ),
+                        ),
 
-                    final nextDesign = value == AppStyle.light
-                        ? const NeumorphismDesign()
-                        : const LiquidGlassDesign();
+                      if (appStyle == AppStyle.light)
+                        const PopupMenuItem(
+                          value: _HeaderMenuAction.dark,
+                          child: Row(
+                            children: [
+                              Text('Dark Mode'),
+                              SizedBox(width: 40),
+                              Icon(SolarIconsOutline.moonSleep),
+                            ],
+                          ),
+                        ),
 
-                    PremiumThemeSwitchingArea.changeTheme(
-                      switcherContext,
-                      theme: buildAppTheme(nextDesign),
-                    );
-
-                    ref.read(themeProvider.notifier).state = value;
-                  },
-
-                  itemBuilder: (context) => [
-                    if (appStyle == AppStyle.dark)
-                      const PopupMenuItem(
-                        value: AppStyle.light,
+                      PopupMenuItem(
+                        value: _HeaderMenuAction.refresh,
                         child: Row(
                           children: [
-                            Icon(SolarIconsOutline.lightbulbBold),
-                            SizedBox(width: 10),
-                            Text('Neumorphism'),
+                            const Text('Refresh library'),
+                            const Spacer(),
+                            if (scanActive)
+                              const SizedBox.square(
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            else
+                              Icon(
+                                SolarIconsBroken.refresh,
+                                color: design.textPrimary,
+                              ),
                           ],
                         ),
                       ),
 
-                    if (appStyle == AppStyle.light)
-                      const PopupMenuItem(
-                        value: AppStyle.dark,
+                      PopupMenuItem(
+                        value: _HeaderMenuAction.sort,
                         child: Row(
                           children: [
-                            Icon( SolarIconsOutline.moonSleep),
-                            SizedBox(width: 10),
-                            Text('Liquid Glass'),
+                            const Text('Sort songs'),
+                            const Spacer(),
+                            Icon(
+                              Icons.sort_rounded,
+                              color: design.textPrimary,
+                            ),
                           ],
                         ),
                       ),
-                  ],
-                );
-              },
+                    ],
+                  );
+                },
               )
             ],
           ),

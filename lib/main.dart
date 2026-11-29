@@ -2,7 +2,6 @@ import 'package:animated_theme_switcher_plus/animated_theme_switcher_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:media_kit/media_kit.dart';
-import 'package:nexar_app/components/design_system.dart';
 import 'package:nexar_app/screens/home_screen.dart';
 import 'package:nexar_app/services/audio_handler.dart';
 import 'package:nexar_app/services/providers.dart';
@@ -22,7 +21,7 @@ Future<void> main() async {
         audioHandlerProvider.overrideWithValue(handler),
       ],
       child: ThemeProvider(
-        initTheme: buildAppTheme(LiquidGlassDesign()),
+        initTheme: buildAppTheme(designForStyle(initialAppStyle)),
         duration: const Duration(milliseconds: 699),
         builder: (context, theme) {
           return MaterialApp(

@@ -19,26 +19,14 @@ class ThemeToggleButton extends ConsumerWidget {
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTapDown: (details) {
-            final model =
-                ThemeModelInheritedNotifier.of(context);
-
-            if (model.controller.isAnimating) return;
-
             final nextStyle = ref.read(themeProvider) == AppStyle.light
                 ? AppStyle.dark
                 : AppStyle.light;
 
-            final nextDesign = nextStyle == AppStyle.dark
-                ? const LiquidGlassDesign()
-                : const NeumorphismDesign();
-
-            // Update the design system.
-            ref.read(themeProvider.notifier).state = nextStyle;
-
-            // Run the circular theme reveal.
-            PremiumThemeSwitchingArea.changeTheme(
+            switchAppTheme(
               context,
-              theme: buildAppTheme(nextDesign),
+              ref,
+              nextStyle,
               offset: details.localPosition,
             );
           },

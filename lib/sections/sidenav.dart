@@ -2,10 +2,12 @@
 // Side navigation (desktop / tablet)
 // ---------------------------------------------------------------------------
 
+import 'package:animated_theme_switcher_plus/animated_theme_switcher_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexar_app/services/providers.dart';
 import 'package:nexar_app/services/utils.dart';
+import 'package:nexar_app/themes/app_colors.dart';
 
 class SideNav extends ConsumerWidget {
   const SideNav({super.key, required this.expanded});
@@ -132,26 +134,32 @@ class SideNav extends ConsumerWidget {
                       children: [
                         Text('APPEARANCE', style: design.subtitleStyle),
                         const SizedBox(height: 8),
-                        SegmentedButton<AppStyle>(
-                          segments: const [
-                            ButtonSegment(
-                              value: AppStyle.light,
-                              icon: Icon(Icons.layers_rounded, size: 16),
-                              label: Text('Soft'),
-                            ),
-                            ButtonSegment(
-                              value: AppStyle.dark,
-                              icon: Icon(Icons.water_drop, size: 16),
-                              label: Text('liquid'),
-                            ),
-                          ],
-                          selected: {ref.watch(themeProvider)},
-                          showSelectedIcon: false,
-                          onSelectionChanged: (selection) =>
-                              ref.read(themeProvider.notifier).state =
+                        ThemeSwitcher(
+                          clipper: const ThemeSwitcherCirclePlusClipper(),
+                          builder: (switcherContext) => SegmentedButton<AppStyle>(
+                            segments: const [
+                              ButtonSegment(
+                                value: AppStyle.light,
+                                icon: Icon(Icons.layers_rounded, size: 16),
+                                label: Text('Soft'),
+                              ),
+                              ButtonSegment(
+                                value: AppStyle.dark,
+                                icon: Icon(Icons.water_drop, size: 16),
+                                label: Text('liquid'),
+                              ),
+                            ],
+                            selected: {ref.watch(themeProvider)},
+                            showSelectedIcon: false,
+                            onSelectionChanged: (selection) =>
+                                switchAppTheme(
+                                  switcherContext,
+                                  ref,
                                   selection.first,
-                          style: SegmentedButton.styleFrom(
-                            textStyle: design.subtitleStyle,
+                                ),
+                            style: SegmentedButton.styleFrom(
+                              textStyle: design.subtitleStyle,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 14),
