@@ -4,13 +4,17 @@
 
 import 'dart:math';
 
+import 'package:animated_theme_switcher_plus/animated_theme_switcher_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:nexar_app/components/animated_widgets.dart';
+import 'package:nexar_app/components/design_system.dart';
 import 'package:nexar_app/features/library/viewmodel/lib_providers.dart';
+import 'package:nexar_app/features/library/views/components/sheet_buttons.dart';
 import 'package:nexar_app/sections/homescreen_header_widgets.dart';
 import 'package:nexar_app/services/providers.dart';
+import 'package:nexar_app/themes/app_colors.dart';
 import 'package:solar_icons/solar_icons.dart';
 
 class Header extends ConsumerStatefulWidget {
@@ -108,6 +112,59 @@ class _HeaderState extends ConsumerState<Header> {
                   ref.read(searchQueryProvider.notifier).state = query;
                 },
               ),
+
+              ThemeSwitcher(
+              clipper: const ThemeSwitcherCirclePlusClipper(),
+              builder: (switcherContext) {
+                return PopupMenuButton<AppStyle>(
+                  borderRadius: BorderRadius.circular(16),
+                  icon: const Icon(Icons.more_vert),
+
+                  onSelected: (value) {
+                    final model = ThemeModelInheritedNotifier.of(switcherContext);
+
+                    if (model.controller.isAnimating) return;
+
+                    final nextDesign = value == AppStyle.light
+                        ? const NeumorphismDesign()
+                        : const LiquidGlassDesign();
+
+                    PremiumThemeSwitchingArea.changeTheme(
+                      switcherContext,
+                      theme: buildAppTheme(nextDesign),
+                    );
+
+                    ref.read(themeProvider.notifier).state = value;
+                  },
+
+                  itemBuilder: (context) => [
+                    if (appStyle == AppStyle.dark)
+                      const PopupMenuItem(
+                        value: AppStyle.light,
+                        child: Row(
+                          children: [
+                            Icon(SolarIconsOutline.lightbulbBold),
+                            SizedBox(width: 10),
+                            Text('Neumorphism'),
+                          ],
+                        ),
+                      ),
+
+                    if (appStyle == AppStyle.light)
+                      const PopupMenuItem(
+                        value: AppStyle.dark,
+                        child: Row(
+                          children: [
+                            Icon( SolarIconsOutline.moonSleep),
+                            SizedBox(width: 10),
+                            Text('Liquid Glass'),
+                          ],
+                        ),
+                      ),
+                  ],
+                );
+              },
+              )
             ],
           ),
           const SizedBox(height: 4),
@@ -115,75 +172,7 @@ class _HeaderState extends ConsumerState<Header> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text("Everything You Love , in one place",style: design.subtitleStyle,),
-              PopupMenuButton<AppStyle>(
-                icon: const Icon(Icons.more_vert),
-
-                onSelected: (value) {
-                  switch (value) {
-                    case AppStyle.light:
-                      ref.read(themeProvider.notifier).state = AppStyle.light;
-                      break;
-
-                    case AppStyle.dark:
-                      ref.read(themeProvider.notifier).state = AppStyle.dark;
-                      break;
-                  }
-                },
-
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    value: AppStyle.light,
-                    child: Row(
-                      children: [
-                        Icon(
-                          appStyle == AppStyle.light
-                              ? Icons.check_rounded
-                              : Icons.radio_button_off_outlined,
-                          size: 18,
-                          color: appStyle == AppStyle.light
-                              ? design.accent
-                              : design.textSecondary,
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          'Light',
-                          style: TextStyle(
-                            color: appStyle == AppStyle.light
-                                ? design.accent
-                                : design.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  PopupMenuItem(
-                    value: AppStyle.dark,
-                    child: Row(
-                      children: [
-                        Icon(
-                          appStyle == AppStyle.dark
-                              ? Icons.check_rounded
-                              : Icons.radio_button_off_outlined,
-                          size: 18,
-                          color: appStyle == AppStyle.dark
-                              ? design.accent
-                              : design.textSecondary,
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          'Dark',
-                          style: TextStyle(
-                            color: appStyle == AppStyle.dark
-                                ? design.accent
-                                : design.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              )
+              
 
             ],
           ),

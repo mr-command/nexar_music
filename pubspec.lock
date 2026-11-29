@@ -17,6 +17,14 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "12.1.0"
+  animated_theme_switcher_plus:
+    dependency: "direct main"
+    description:
+      name: animated_theme_switcher_plus
+      sha256: "488c419eb8f04cbf02db1220063fc507b68ba0718d2a786e5959efcd40a0b818"
+      url: "https://pub.flutter-io.cn"
+    source: hosted
+    version: "1.0.0"
   archive:
     dependency: transitive
     description:

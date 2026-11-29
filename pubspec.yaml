@@ -49,6 +49,7 @@ dependencies:
   palette_generator_plus: ^1.0.0
   http: ^1.6.0
   html: ^0.15.7
+  animated_theme_switcher_plus: ^1.0.0
 
 dev_dependencies:
   flutter_lints: ^6.0.0

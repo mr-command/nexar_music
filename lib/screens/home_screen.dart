@@ -1,3 +1,4 @@
+import 'package:animated_theme_switcher_plus/animated_theme_switcher_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -100,136 +101,139 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final design = ref.watch(designProvider);
     int index = ref.watch(navbarindexProvider);
-    return Scaffold(
-      backgroundColor: design.scaffoldBackground,
-      body: Stack(
-        children: [
-
-
-        Positioned.fill(
-          child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 350),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
-          transitionBuilder: (child, animation) {
-            final offsetAnimation = Tween<Offset>(
-              begin: const Offset(0.1, 0),
-              end: Offset.zero,
-            ).animate(
-              CurvedAnimation(
-                parent: animation,
-                curve: Curves.easeOutCubic,
-              ),
-            );
-
-            return FadeTransition(
-              opacity: animation,
-              child: SlideTransition(
-                position: offsetAnimation,
-                child: child,
-              ),
-            );
-          },
-          child: KeyedSubtree(
-            key: ValueKey(index),
-            child: switch (index) {
-              0 => const SongScreen(),
-              1 => const SearchScreen(),
-              2 => const PlaylistScreen(),
-              3 => const SettingsScreen(),
-              _ => const SongScreen(),
+    return PremiumThemeSwitchingArea(
+      
+      child: Scaffold(
+        backgroundColor: design.scaffoldBackground,
+        body: Stack(
+          children: [
+      
+      
+          Positioned.fill(
+            child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 350),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) {
+              final offsetAnimation = Tween<Offset>(
+                begin: const Offset(0.1, 0),
+                end: Offset.zero,
+              ).animate(
+                CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeOutCubic,
+                ),
+              );
+      
+              return FadeTransition(
+                opacity: animation,
+                child: SlideTransition(
+                  position: offsetAnimation,
+                  child: child,
+                ),
+              );
             },
+            child: KeyedSubtree(
+              key: ValueKey(index),
+              child: switch (index) {
+                0 => const SongScreen(),
+                1 => const SearchScreen(),
+                2 => const PlaylistScreen(),
+                3 => const SettingsScreen(),
+                _ => const SongScreen(),
+              },
+            ),
           ),
         ),
-      ),
-
-
-          Positioned(
-            // top: 400,
-            bottom: 70,
-            left: 10,
-            right: 10,
-            child: MiniPlayerBar()),
-          
-
-          Positioned(
-          left: 20,
-          right: 20,
-          bottom: 12,
-          child: SafeArea(
-            top: false,
-            child: Container(
-            height: 64,
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            decoration: BoxDecoration(
-              color: design.surfaceColor,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: NavItem(
-                    icon: index == 0
-                    ?SolarIconsOutline.home
-                    : SolarIconsOutline.homeAngle,
-                    label: 'Home',
-                    selected: index == 0,
-                    color: design.accent,
-                    onTap: () {
-                      ref.read(navbarindexProvider.notifier).state = 0;
-                    },
+      
+      
+            Positioned(
+              // top: 400,
+              bottom: 70,
+              left: 10,
+              right: 10,
+              child: MiniPlayerBar()),
+            
+      
+            Positioned(
+            left: 20,
+            right: 20,
+            bottom: 12,
+            child: SafeArea(
+              top: false,
+              child: Container(
+              height: 64,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              decoration: BoxDecoration(
+                color: design.surfaceColor,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: NavItem(
+                      icon: index == 0
+                      ?SolarIconsOutline.home
+                      : SolarIconsOutline.homeAngle,
+                      label: 'Home',
+                      selected: index == 0,
+                      color: design.accent,
+                      onTap: () {
+                        ref.read(navbarindexProvider.notifier).state = 0;
+                      },
+                    ),
                   ),
-                ),
-
-                Expanded(
-                  child: NavItem(
-                    icon: index == 1
-                    ?SolarIconsOutline.roundedMagnifier
-                    : SolarIconsOutline.magnifier,
-                    label: 'Search',
-                    selected: index == 1,
-                    color: design.accent,
-                    onTap: () {
-                      ref.read(navbarindexProvider.notifier).state = 1;
-                    },
+      
+                  Expanded(
+                    child: NavItem(
+                      icon: index == 1
+                      ?SolarIconsOutline.roundedMagnifier
+                      : SolarIconsOutline.magnifier,
+                      label: 'Search',
+                      selected: index == 1,
+                      color: design.accent,
+                      onTap: () {
+                        ref.read(navbarindexProvider.notifier).state = 1;
+                      },
+                    ),
                   ),
-                ),
-
-                // Expanded(
-                //   child: NavItem(
-                //     icon: index == 2
-                //     ?SolarIconsOutline.playlist
-                //     : SolarIconsOutline.playlistMinimalistic,
-                //     label: 'Playlist',
-                //     selected: index == 2,
-                //     color: design.accent,
-                //     onTap: () {
-                //       ref.read(navbarindexProvider.notifier).state = 2;
-                //     },
-                //   ),
-                // ),
-
-                // Expanded(
-                //   child: NavItem(
-                //     icon: index == 3
-                //     ?SolarIconsOutline.settings
-                //     : SolarIconsOutline.settingsMinimalistic,
-                //     label: 'settings',
-                //     selected: index == 3,
-                //     color: design.accent,
-                //     onTap: () {
-                //       ref.read(navbarindexProvider.notifier).state = 3;
-                //     },
-                //   ),
-                // ),
-              ],
+      
+                  // Expanded(
+                  //   child: NavItem(
+                  //     icon: index == 2
+                  //     ?SolarIconsOutline.playlist
+                  //     : SolarIconsOutline.playlistMinimalistic,
+                  //     label: 'Playlist',
+                  //     selected: index == 2,
+                  //     color: design.accent,
+                  //     onTap: () {
+                  //       ref.read(navbarindexProvider.notifier).state = 2;
+                  //     },
+                  //   ),
+                  // ),
+      
+                  // Expanded(
+                  //   child: NavItem(
+                  //     icon: index == 3
+                  //     ?SolarIconsOutline.settings
+                  //     : SolarIconsOutline.settingsMinimalistic,
+                  //     label: 'settings',
+                  //     selected: index == 3,
+                  //     color: design.accent,
+                  //     onTap: () {
+                  //       ref.read(navbarindexProvider.notifier).state = 3;
+                  //     },
+                  //   ),
+                  // ),
+                ],
+              ),
+            )
             ),
-          )
           ),
+          ],
         ),
-        ],
+      
       ),
-
     );
   }
 }
