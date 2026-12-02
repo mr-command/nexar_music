@@ -162,9 +162,18 @@ class HomeScreen extends ConsumerWidget {
             child: SafeArea(
               top: false,
               child: Container(
+
               height: 64,
               padding: const EdgeInsets.symmetric(horizontal: 6),
               decoration: BoxDecoration(
+                boxShadow: [
+                  BoxShadow(
+                    offset: Offset(0, 4),
+                    color: design.textSecondary.withAlpha(50),
+                    blurRadius: 2
+
+                  )
+                ],
                 color: design.surfaceColor,
                 borderRadius: BorderRadius.circular(20),
               ),
