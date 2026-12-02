@@ -103,7 +103,7 @@ class SongTile extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       child: Material(
-        color: isCurrent ? design.accent.withAlpha(28) : design.controlBackground,
+        color: isCurrent ? design.accent.withAlpha(60) : design.scaffoldBackground,
         
         borderRadius: BorderRadius.circular(12),
         child: InkWell(

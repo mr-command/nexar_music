@@ -11,48 +11,56 @@ Widget filterChip(
   bool selected,
   VoidCallback onTap,
   WidgetRef ref,
-  IconData icon
-){
-    final design = ref.watch(designProvider);
-    return Material(
-      color: design.scaffoldBackground,
-      // borderRadius: BorderRadius.circular(12),
-      
-      child: Container(
-        margin: EdgeInsets.all(6),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(
-              color: selected ? design.accent : design.textSecondary,
-              width: 2,
-            ),
-          ),
-        ),
-        child: InkWell(
-          onTap: onTap,
+  IconData icon,
+) {
+  final design = ref.watch(designProvider);
+
+  return Material(
+    color: Colors.transparent,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: SizedBox(
+        height: 44,
+        child: Center(
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              
-              Icon(icon,color: selected? design.accent: design.textSecondary,size: 16,),
-              
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 8,
+              AnimatedScale(
+                scale: selected ? 1.2 : 1,
+                duration: const Duration(milliseconds: 350),
+                curve: Curves.elasticOut,
+                child: Icon(
+                  icon,
+                  color: selected
+                      ? design.accent
+                      : design.textSecondary,
+                  size: 17,
                 ),
-                child: Text(
-                  label,
-                  style: design.subtitleStyle.copyWith(
-                    color: selected ? design.accent : design.textSecondary,
-                    fontWeight: FontWeight.w600,
-                  ),
+              ),
+
+              const SizedBox(width: 7),
+
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOut,
+                style: design.subtitleStyle.copyWith(
+                  color: selected
+                      ? design.accent
+                      : design.textSecondary,
+                  fontWeight: selected
+                      ? FontWeight.w700
+                      : FontWeight.w500,
                 ),
+                child: Text(label),
               ),
             ],
           ),
         ),
       ),
-    );
+    ),
+  );
 }
 
 class ThemeMenu extends ConsumerWidget {

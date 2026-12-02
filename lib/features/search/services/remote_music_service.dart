@@ -11,6 +11,8 @@ import '../models/remote_track.dart';
 /// Each source is parsed independently: one broken layout or network error
 /// never hides results from the other source.
 class RemoteMusicService {
+
+
   RemoteMusicService({http.Client? client}) : _client = client ?? http.Client();
 
   final http.Client _client;
@@ -48,140 +50,405 @@ class RemoteMusicService {
     'میکس',
     'تک آهنگ',
   };
+  List<RemoteTrack> _parseRemixBazPlaylist(
+  Document document, {
+  required String pageUrl,
+}) {
+  final tracks = <RemoteTrack>[];
 
-  Future<RemoteSearchResult> search(String query) async {
-    final term = query.trim();
-    if (term.isEmpty) return const RemoteSearchResult();
+  final rows = document.querySelectorAll(
+    'table.playlist-table tr.track-row',
+  );
 
-    final responses = await Future.wait([
-      _searchRemixBaz(term),
-      _searchNicMusic(term),
-    ]);
+  for (final row in rows) {
+    final title = _text(row.querySelector('.track-title')?.text);
 
-    // Interleave the two catalogs so results from both sites stay visible
-    // instead of one source burying the other.
-    final tracks = <RemoteTrack>[];
-    final seen = <String>{};
-    final errors = <String>[];
-    var index = 0;
+    final rawAudioUrl =
+        row.attributes['data-url'] ??
+        row.querySelector('a.dl-320')?.attributes['href'];
+
+    final audioUrl = _absolute(rawAudioUrl, pageUrl);
+
+    if (title == null || audioUrl == null) continue;
+
+    final metadata = _metadataFor(
+      title,
+      article: row,
+      audioUrl: audioUrl,
+      fallbackTitle: 'Remix',
+      useFromArtist: true,
+    );
+
+    tracks.add(
+      RemoteTrack(
+        title: metadata.title,
+        artist: metadata.artist,
+        pageUrl: pageUrl,
+        audioUrl: audioUrl,
+        source: 'RemixBaz',
+      ),
+    );
+  }
+
+  return tracks;
+}
+
+
+
+
+
+
+
+Future<_SourceResult> _searchRemixBazPlaylist(
+  String query,
+) async {
+  const source = 'RemixBaz Playlist';
+
+  try {
+    final slug = Uri.encodeComponent(query.trim());
+
+    final pageUrl = 'https://remiixbaz.com/playlist/$slug/';
+
+    final document = await _loadDocument(
+      Uri.parse(pageUrl),
+      referer: 'https://remiixbaz.com/',
+    );
+
+    final tracks = _parseRemixBazPlaylist(
+      document,
+      pageUrl: pageUrl,
+    );
+
+    return _SourceResult(tracks: tracks);
+  } catch (error) {
+    return _SourceResult(
+      errors: [
+        '$source: ${_readableError(error)}',
+      ],
+    );
+  }
+}
+
+Future<RemoteSearchResult> search(String query) async {
+  final term = query.trim();
+  if (term.isEmpty) return const RemoteSearchResult();
+
+  final responses = await Future.wait([
+    _searchRemixBaz(term),
+    _searchRemixBazPlaylist(term),
+    _searchNicMusic(term),
+  ]);
+
+  // Interleave results from all sources.
+  final tracks = <RemoteTrack>[];
+  final seen = <String>{};
+  final errors = <String>[];
+  var index = 0;
+
+  for (final response in responses) {
+    print(response);
+  }
+
+  while (true) {
+    var added = false;
 
     for (final response in responses) {
-      errors.addAll(response.errors);
-    }
+      if (index >= response.tracks.length) continue;
 
-    while (true) {
-      var added = false;
-      for (final response in responses) {
-        if (index >= response.tracks.length) continue;
-        final track = response.tracks[index];
-        if (seen.add(track.id)) tracks.add(track);
-        added = true;
+      final track = response.tracks[index];
+
+      if (seen.add(track.id)) {
+        tracks.add(track);
       }
-      if (!added) break;
-      index++;
+
+      added = true;
     }
 
-    return RemoteSearchResult(tracks: tracks, errors: errors);
+    if (!added) break;
+    index++;
   }
+
+  return RemoteSearchResult(
+    tracks: tracks,
+    errors: errors,
+  );
+}
 
   void dispose() => _client.close();
 
-  Future<_SourceResult> _searchRemixBaz(String query) async {
-    const source = 'RemixBaz';
-    const baseUrl = 'https://remiixbaz.com/';
-    final uri = Uri.https('remiixbaz.com', '/', {'s': query});
+  // Future<_SourceResult> _searchRemixBaz(String query) async {
+  //   const source = 'RemixBaz';
+  //   const baseUrl = 'https://remiixbaz.com/';
 
-    try {
-      final document = await _loadDocument(uri, referer: baseUrl);
-      final tracks = <RemoteTrack>[];
+  // final encodedQuery = Uri.encodeComponent(query);
 
-      for (final article in document.querySelectorAll('article.posts')) {
-        if (tracks.length >= _maxTracksPerSource) break;
+  // final searchUrls = [
+  //   Uri.parse('$baseUrl/?s=${Uri.encodeQueryComponent(query)}'),
+  //   Uri.parse('$baseUrl/search/$encodedQuery'),
+  //   Uri.parse('$baseUrl/$encodedQuery/'),
+  // ];
+    Future<_SourceResult> _searchRemixBaz(String query) async {
+      const source = 'RemixBaz';
+      const baseUrl = 'https://remiixbaz.com';
 
-        final link =
-            article.querySelector('header h2 a') ??
-            article.querySelector('header h1 a');
-        final audioUrl = _audioUrl(article.querySelector('audio'), baseUrl);
-        if (link == null || audioUrl == null) continue;
+      // final encodedQuery = Uri.encodeComponent(query);
 
-        final rawTitle = _text(link.attributes['title']) ?? _text(link.text);
-        final pageUrl = _absolute(link.attributes['href'], baseUrl);
-        if (rawTitle == null || pageUrl == null) continue;
+      final searchUrls = [
+        Uri.parse(
+          '$baseUrl/?s=${Uri.encodeQueryComponent(query)}',
+        ),
+        Uri.parse('$baseUrl/playlist/$query/'),
+        Uri.parse('$baseUrl/search/$query'),
+        Uri.parse('$baseUrl/$query/'),
+      ];
 
-        final metadata = _metadataFor(
-          rawTitle,
-          article: article,
-          audioUrl: audioUrl,
-          fallbackTitle: 'Remix',
-          useFromArtist: true,
-        );
+      String? _audioUrl(Element article, String baseUrl) {
+        const audioExtensions = [
+          '.mp3',
+          '.m4a',
+          '.aac',
+          '.ogg',
+          '.wav',
+          '.flac',
+        ];
 
-        tracks.add(
-          RemoteTrack(
-            title: metadata.title,
-            artist: metadata.artist,
-            pageUrl: pageUrl,
-            audioUrl: audioUrl,
-            source: source,
-            artworkUrl: _imageUrl(article, baseUrl),
-          ),
-        );
+        const attributes = [
+          'src',
+          'href',
+          'data-src',
+          'data-audio',
+          'data-mp3',
+          'data-url',
+          'data-file',
+          'class'
+        ];
+
+        bool isAudioUrl(String url) {
+          final uri = Uri.tryParse(url);
+          final path = uri?.path.toLowerCase() ?? '';
+
+          return audioExtensions.any(path.endsWith);
+        }
+
+        String? normalize(String? value) {
+          if (value == null || value.trim().isEmpty) return null;
+
+          final url = _absolute(value.trim(), baseUrl);
+
+          if (url == null || !isAudioUrl(url)) return null;
+
+          return url;
+        }
+
+        // اولویت اول: پلیرهای صوتی
+        for (final element in article.querySelectorAll(
+          'audio, div',
+          // nic_pltrck
+        )) {
+          for (final attribute in attributes) {
+            final result = normalize(element.attributes[attribute]);
+            if (result != null) return result;
+          }
+        }
+
+        // اولویت دوم: لینک‌ها و عناصر دارای آدرس فایل
+        for (final element in article.querySelectorAll('*')) {
+          for (final attribute in attributes) {
+            final result = normalize(element.attributes[attribute]);
+            if (result != null) return result;
+          }
+        }
+
+        return null;
       }
 
-      return _SourceResult(tracks: tracks);
-    } catch (error) {
-      return _SourceResult(errors: ['$source: ${_readableError(error)}']);
-    }
-  }
+      final results = await Future.wait(
+        searchUrls.map((uri) async {
+          try {
+            final document = await _loadDocument(
+              uri,
+              referer: baseUrl,
+            );
 
-  Future<_SourceResult> _searchNicMusic(String query) async {
-    const source = 'NicMusic';
-    const baseUrl = 'https://nicmusic.net/';
-    final uri = Uri.https('nicmusic.net', '/', {'s': query});
+            final tracks = <RemoteTrack>[];
 
-    try {
-      final document = await _loadDocument(uri, referer: baseUrl);
-      final tracks = <RemoteTrack>[];
+            for (final article
+                in document.querySelectorAll('article.posts')) {
+              if (tracks.length >= _maxTracksPerSource) break;
 
-      for (final article in document.querySelectorAll(
-        'main .nic_main article',
-      )) {
-        if (tracks.length >= _maxTracksPerSource) break;
+              final link =
+                  article.querySelector('header h2 a') ??
+                  article.querySelector('header h1 a');
 
-        final link =
-            article.querySelector('header h1 a') ??
-            article.querySelector('header h2 a');
-        final audioUrl = _audioUrl(article.querySelector('audio'), baseUrl);
-        if (link == null || audioUrl == null) continue;
+              final audioUrl = _audioUrl(
+                article,
+                baseUrl,
+              );
 
-        final rawTitle = _text(link.attributes['title']) ?? _text(link.text);
-        final pageUrl = _absolute(link.attributes['href'], baseUrl);
-        if (rawTitle == null || pageUrl == null) continue;
+              if (link == null || audioUrl == null) continue;
 
-        final metadata = _metadataFor(
-          rawTitle,
-          article: article,
-          audioUrl: audioUrl,
-          fallbackTitle: 'Track',
-        );
+              final rawTitle =
+                  _text(link.attributes['title']) ??
+                  _text(link.text);
 
-        tracks.add(
-          RemoteTrack(
-            title: metadata.title,
-            artist: metadata.artist,
-            pageUrl: pageUrl,
-            audioUrl: audioUrl,
-            source: source,
-            artworkUrl: _imageUrl(article, baseUrl),
-          ),
-        );
+              final pageUrl = _absolute(
+                link.attributes['href'],
+                baseUrl,
+              );
+
+              if (rawTitle == null || pageUrl == null) continue;
+
+              final metadata = _metadataFor(
+                rawTitle,
+                article: article,
+                audioUrl: audioUrl,
+                fallbackTitle: 'Remix',
+                useFromArtist: true,
+              );
+
+              tracks.add(
+                RemoteTrack(
+                  title: metadata.title,
+                  artist: metadata.artist,
+                  pageUrl: pageUrl,
+                  audioUrl: audioUrl,
+                  source: source,
+                  artworkUrl: _imageUrl(article, baseUrl),
+                ),
+              );
+            }
+
+            return _SourceResult(tracks: tracks);
+          } catch (error) {
+            print(error);
+            return _SourceResult(
+              errors: [
+                '$source (${uri.path}): ${_readableError(error)}',
+              ],
+            );
+          }
+        }),
+      );
+
+      final uniqueTracks = <String, RemoteTrack>{};
+      final errors = <String>[];
+
+      for (final result in results) {
+        errors.addAll(result.errors);
+
+        for (final track in result.tracks) {
+          uniqueTracks.putIfAbsent(track.id, () => track);
+        }
       }
 
-      return _SourceResult(tracks: tracks);
-    } catch (error) {
-      return _SourceResult(errors: ['$source: ${_readableError(error)}']);
+      return _SourceResult(
+        tracks: uniqueTracks.values
+            .take(_maxTracksPerSource)
+            .toList(),
+        errors: errors,
+      );
     }
-  }
+
+    Future<_SourceResult> _searchNicMusic(String query) async {
+      const source = 'NicMusic';
+      const baseUrl = 'https://nicmusic.net';
+
+      // final encodedQuery = Uri.encodeComponent(query);
+
+      final searchUrls = [
+        Uri.parse(
+          '$baseUrl/?s=${Uri.encodeQueryComponent(query)}',
+        ),
+        Uri.parse('$baseUrl/search/$query'),
+        Uri.parse('$baseUrl/$query/'),
+        
+      ];
+
+      final results = await Future.wait(
+        searchUrls.map((uri) async {
+          try {
+            final document = await _loadDocument(
+              uri,
+              referer: baseUrl,
+            );
+
+            final tracks = <RemoteTrack>[];
+
+            for (final article in document.querySelectorAll(
+              'main .nic_main article',
+            )) {
+              if (tracks.length >= _maxTracksPerSource) break;
+
+              final link =
+                  article.querySelector('header h1 a') ??
+                  article.querySelector('header h2 a');
+
+              final audioUrl = _audioUrl(
+                article.querySelector('audio'),
+                baseUrl,
+              );
+
+              if (link == null || audioUrl == null) continue;
+
+              final rawTitle =
+                  _text(link.attributes['title']) ??
+                  _text(link.text);
+
+              final pageUrl = _absolute(
+                link.attributes['href'],
+                baseUrl,
+              );
+
+              if (rawTitle == null || pageUrl == null) continue;
+
+              final metadata = _metadataFor(
+                rawTitle,
+                article: article,
+                audioUrl: audioUrl,
+                fallbackTitle: 'Track',
+              );
+
+              tracks.add(
+                RemoteTrack(
+                  title: metadata.title,
+                  artist: metadata.artist,
+                  pageUrl: pageUrl,
+                  audioUrl: audioUrl,
+                  source: source,
+                  artworkUrl: _imageUrl(article, baseUrl),
+                ),
+              );
+            }
+
+            return _SourceResult(tracks: tracks);
+          } catch (error) {
+            return _SourceResult(
+              errors: [
+                '$source (${uri.path}): ${_readableError(error)}',
+              ],
+            );
+          }
+        }),
+      );
+
+      final uniqueTracks = <String, RemoteTrack>{};
+      final errors = <String>[];
+
+      for (final result in results) {
+        errors.addAll(result.errors);
+
+        for (final track in result.tracks) {
+          uniqueTracks.putIfAbsent(track.id, () => track);
+        }
+      }
+
+      return _SourceResult(
+        tracks: uniqueTracks.values
+            .take(_maxTracksPerSource)
+            .toList(),
+        errors: errors,
+      );
+    }
 
   Future<Document> _loadDocument(Uri uri, {required String referer}) async {
     final response = await _client

@@ -296,25 +296,84 @@ class _HeaderState extends ConsumerState<Header> {
             ],
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              filterChip(
-                'All musics',
-                !favoritesOnly,
-                () => ref.read(favoritesOnlyProvider.notifier).state = false,
-                ref,
-                SolarIconsBold.musicNotes
-              ),
-              const SizedBox(width: 8),
-              filterChip(
-                'Favorites',
-                favoritesOnly,
-                () => ref.read(favoritesOnlyProvider.notifier).state = true,
-                ref,
-                SolarIconsBold.heart
-              ),
-            ],
+
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 300),
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: design.menuColor,
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: [
+                BoxShadow(
+                  blurRadius: 2,
+                  color: design.textSecondary.withAlpha(20),
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final itemWidth = (constraints.maxWidth - 8) / 2;
+
+                return SizedBox(
+                  height: 44,
+                  child: Stack(
+                    children: [
+                      AnimatedPositioned(
+                        duration: const Duration(milliseconds: 450),
+                        curve: Curves.easeOutBack,
+                        left: favoritesOnly ? itemWidth + 8 : 0,
+                        top: 0,
+                        bottom: 0,
+                        width: itemWidth,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: design.accent.withAlpha(40),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                      ),
+
+                      Row(
+                        children: [
+                          Expanded(
+                            child: filterChip(
+                              'All musics',
+                              !favoritesOnly,
+                              () => ref.read(favoritesOnlyProvider.notifier).state = false,
+                              ref,
+                              SolarIconsBold.musicNotes,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: filterChip(
+                              'Favorites',
+                              favoritesOnly,
+                              () => ref.read(favoritesOnlyProvider.notifier).state = true,
+                              ref,
+                              SolarIconsBold.heartAngle,
+                            ),
+                          ),
+                          // const SizedBox(width: 8),
+                          // Expanded(
+                          //   child: filterChip(
+                          //     'Downloaded',
+                          //     favoritesOnly,
+                          //     () => ref.read(favoritesOnlyProvider.notifier).state = true,
+                          //     ref,
+                          //     SolarIconsBold.heartAngle,
+                          //   ),
+                          // ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
+
         ],
       ),
     );

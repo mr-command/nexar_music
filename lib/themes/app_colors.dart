@@ -45,7 +45,13 @@ void switchAppTheme(
 
   if (model.controller.isAnimating) return;
 
-  ref.read(themeProvider.notifier).state = style;
+  void applyStyle() {
+    model.removeListener(applyStyle);
+    if (!context.mounted) return;
+    ref.read(themeProvider.notifier).state = style;
+  }
+
+  model.addListener(applyStyle);
 
   PremiumThemeSwitchingArea.changeTheme(
     context,
