@@ -43,13 +43,16 @@ abstract class DesignSystem {
 // ---------------------------------------------------------------------------
 
 class NeumorphismDesign extends DesignSystem {
-  const NeumorphismDesign();
+  const NeumorphismDesign({this.accentOverride});
+
+  /// Optional user-picked accent that overrides the default palette.
+  final Color? accentOverride;
 
   /// Raw accent as an int, shared with the native notification styling.
   static const int accentValue = 0xFF3F6B4A;
 
   static const _bg = Color(0xFFF3EFE6);
-  static const _surface = Color(0xFFFCFAF4);
+  static const _surface = Color.fromARGB(255, 255, 255, 255);
   static const _control = Color(0xFFEAE4D7);
   static const _accent = Color(0xFF3F6B4A);
   static const _onAccent = Color(0xFFFFF9F0);
@@ -72,7 +75,8 @@ class NeumorphismDesign extends DesignSystem {
   Color get controlBackground => _control;
 
   @override
-  Color get accent => const Color.fromARGB(255, 63, 107, 103);
+  Color get accent =>
+      accentOverride ?? const Color.fromARGB(255, 63, 107, 103);
 
   @override
   Color get onAccent => _onAccent;
@@ -87,7 +91,7 @@ class NeumorphismDesign extends DesignSystem {
   Color get dividerColor => const Color(0xFFD6D1C2);
 
   @override
-  Color get menuColor => _surface;
+  Color get menuColor => _bg;
 
   @override
   TextStyle get headingStyle => const TextStyle(
@@ -145,7 +149,10 @@ class NeumorphismDesign extends DesignSystem {
 // ---------------------------------------------------------------------------
 
 class LiquidGlassDesign extends DesignSystem {
-  const LiquidGlassDesign();
+  const LiquidGlassDesign({this.accentOverride});
+
+  /// Optional user-picked accent that overrides the default palette.
+  final Color? accentOverride;
 
   @override
   String get label => 'Liquid Glass';
@@ -163,7 +170,8 @@ class LiquidGlassDesign extends DesignSystem {
   Color get controlBackground => const Color(0xFF242B25);
 
   @override
-  Color get accent => const Color.fromARGB(255, 143, 205, 207);
+  Color get accent =>
+      accentOverride ?? const Color.fromARGB(255, 143, 205, 207);
 
   @override
   Color get onAccent => const Color(0xFF102015);
@@ -208,18 +216,21 @@ class LiquidGlassDesign extends DesignSystem {
     EdgeInsetsGeometry padding = EdgeInsets.zero,
     Color? color,
   }) {
-    return BackdropFilter(
-      filterConfig: ImageFilterConfig.blur(
-        sigmaX: 12,
-        sigmaY: 12
-      ),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          color: (color ?? surfaceColor).withAlpha(235),
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: BackdropFilter(
+        filterConfig: ImageFilterConfig.blur(
+          sigmaX: 12,
+          sigmaY: 12
         ),
-        
-        child: child,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(radius),
+            color: (color ?? surfaceColor).withAlpha(235),
+          ),
+          padding: padding,
+          child: child,
+        ),
       ),
     );
   }

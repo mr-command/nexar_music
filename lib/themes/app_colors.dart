@@ -55,7 +55,9 @@ void switchAppTheme(
 
   PremiumThemeSwitchingArea.changeTheme(
     context,
-    theme: buildAppTheme(designForStyle(style)),
+    theme: buildAppTheme(
+      designForStyle(style, accent: ref.read(accentColorProvider)),
+    ),
     offset: offset,
   );
 }

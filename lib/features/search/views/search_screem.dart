@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solar_icons/solar_icons.dart';
 
 import 'package:nexar_app/components/design_system.dart';
+import 'package:nexar_app/components/page_shell.dart';
 import 'package:nexar_app/services/providers.dart';
 
 import '../viewmodel/remote_search_providers.dart';
@@ -66,15 +67,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final design = ref.watch(designProvider);
+    final design = ref.watch(activeDesignProvider);
     final query = ref.watch(remoteSearchQueryProvider);
 
-    return SafeArea(
+    final horizontal = pageHorizontalPadding(context);
+    return AppPageShell(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final compact = constraints.maxWidth < 760;
-          final horizontal = compact ? 16.0 : 24.0;
-
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -83,7 +82,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 child: Row(
                   children: [
                     Text('Search', style: design.headingStyle),
-                    const SizedBox(width: 10),
+                    const SizedBox(height: 4),
                     // Container(
                     //   padding: const EdgeInsets.symmetric(
                     //     horizontal: 9,
@@ -109,7 +108,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 padding: EdgeInsets.fromLTRB(horizontal, 2, horizontal, 12),
                 child: Text(
                   'Search — download straight to your library',
-                  style: design.subtitleStyle.copyWith(fontSize: 12.5),
+                  style: design.subtitleStyle,
                 ),
               ),
               Padding(
@@ -208,7 +207,7 @@ class _SearchResults extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final design = ref.watch(designProvider);
+    final design = ref.watch(activeDesignProvider);
     final term = query.trim();
 
     if (term.length < 2) {
@@ -344,7 +343,7 @@ class _SearchLoading extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final design = ref.watch(designProvider);
+    final design = ref.watch(activeDesignProvider);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -394,7 +393,7 @@ class _SearchMessage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final design = ref.watch(designProvider);
+    final design = ref.watch(activeDesignProvider);
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(32, 32, 32, 110),

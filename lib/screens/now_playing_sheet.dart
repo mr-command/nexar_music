@@ -11,7 +11,7 @@ class NowPlayingSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final design = ref.watch(designProvider);
+    final design = ref.watch(activeDesignProvider);
     final size = MediaQuery.sizeOf(context);
     final wide = size.width >= 720;
     final coverColor = ref.watch(coverColorProvider).value;

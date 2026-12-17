@@ -11,7 +11,7 @@ class ThemeToggleButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final design = ref.watch(designProvider);
+    final design = ref.watch(activeDesignProvider);
 
     return ThemeSwitcher(
       clipper: const ThemeSwitcherCirclePlusClipper(),

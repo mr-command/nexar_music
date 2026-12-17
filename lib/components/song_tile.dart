@@ -29,7 +29,7 @@ class AlbumArt extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final design = ref.watch(designProvider);
+    final design = ref.watch(activeDesignProvider);
     final artwork = ref.watch(artworkProvider(song.path)).value;
 
     return ClipRRect(
@@ -89,7 +89,7 @@ class SongTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final design = ref.watch(designProvider);
+    final design = ref.watch(activeDesignProvider);
     final song = queue[index];
     final currentPath = ref.watch(
       currentSongProvider.select((song) => song?.path),

@@ -4,7 +4,7 @@
 // import 'package:nexar_app/services/providers.dart';
 
 // Widget choosePlatform(WidgetRef ref){
-//   final design = ref.watch(designProvider);
+//   final design = ref.watch(activeDesignProvider);
 //   return Dialog(
 //     child: design.glass(
 //       child: Padding(

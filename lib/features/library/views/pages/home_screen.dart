@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:nexar_app/components/full_player_view.dart';
+import 'package:nexar_app/components/page_shell.dart';
 import 'package:nexar_app/components/song_tile.dart';
 import 'package:nexar_app/features/library/viewmodel/lib_providers.dart';
 import 'package:nexar_app/sections/homescreen_header.dart';
-import 'package:nexar_app/sections/sidenav.dart';
 import 'package:nexar_app/services/models.dart';
 import 'package:nexar_app/services/providers.dart';
 import 'package:nexar_app/services/utils.dart';
@@ -22,9 +20,9 @@ class _LibraryView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final design = ref.watch(designProvider);
+    final design = ref.watch(activeDesignProvider);
     final state = ref.watch(libraryControllerProvider);
-    final favoritesOnly = ref.watch(favoritesOnlyProvider);
+    final homeTab = ref.watch(homeTabProvider);
 
     if (state.error != null && songs.isEmpty && !state.parsing) {
       return _Message(
@@ -37,11 +35,18 @@ class _LibraryView extends ConsumerWidget {
       return const Center(child: CircularProgressIndicator());
     }
     if (songs.isEmpty) {
-      if (favoritesOnly) {
+      if (homeTab == HomeTab.favorites) {
         return const _Message(
           icon: SolarIconsOutline.heart,
           title: 'No favorites yet',
           message: 'Tap the heart on any track to add it to your favorites.',
+        );
+      }
+      if (homeTab == HomeTab.recommended && state.songs.isNotEmpty) {
+        return const _Message(
+          icon: SolarIconsOutline.stars,
+          title: 'No recommendations match',
+          message: 'Try a different search, or listen to more tracks first.',
         );
       }
       return _Message(
@@ -89,7 +94,7 @@ class _Message extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final design = ref.watch(designProvider);
+    final design = ref.watch(activeDesignProvider);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -129,67 +134,20 @@ class SongScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final design = ref.watch(designProvider);
-    return SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final width = constraints.maxWidth;
-              final showSideNav = width >= 760;
-              final showPanel = width >= 1180;
-              final visibleSongs = ref.watch(visibleSongsProvider);
-    
-              final content = Column(
-                children: [
-                  Header(
-                    pageName: "Home",
-                    compact: !showSideNav,
-                    songCount: visibleSongs.length,
-                  ),
-                  Expanded(child: _LibraryView(songs: visibleSongs)),
-                ],
-              );
-    
-              return CallbackShortcuts(
-                bindings: {
-                  const SingleActivator(LogicalKeyboardKey.space): () =>
-                      ref.read(audioServiceProvider).togglePlayPause(),
-                },
-                child: Focus(
-                  autofocus: true,
-                  child: showSideNav
-                      ? Row(
-                          children: [
-                            SideNav(expanded: showPanel),
-                            Expanded(child: content),
-                            if (showPanel)
-                              SizedBox(
-                                width: 360,
-                                child: Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    0,
-                                    12,
-                                    12,
-                                    12,
-                                  ),
-                                  child: Container(
-                                    // radius: 28,
-                                    color: design.hasBackdropImage
-                                        ? null
-                                        : design.surfaceColor,
-                                    child: const FullPlayerView(),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        )
-                      : content,
-                ),
-              );
-            },
+    ref.watch(recentPlayTrackerProvider);
+    final visibleSongs = ref.watch(homeVisibleSongsProvider);
+    final wide = MediaQuery.sizeOf(context).width >= 760;
+    return AppPageShell(
+      child: Column(
+        children: [
+          Header(
+            pageName: "Home",
+            compact: !wide,
+            songCount: visibleSongs.length,
           ),
-        );
-          
-          
-
+          Expanded(child: _LibraryView(songs: visibleSongs)),
+        ],
+      ),
+    );
   }
 }

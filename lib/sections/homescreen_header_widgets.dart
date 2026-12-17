@@ -11,9 +11,10 @@ Widget filterChip(
   bool selected,
   VoidCallback onTap,
   WidgetRef ref,
-  IconData icon,
-) {
-  final design = ref.watch(designProvider);
+  IconData icon, {
+  IconData? activeIcon,
+}) {
+  final design = ref.watch(activeDesignProvider);
 
   return Material(
     color: Colors.transparent,
@@ -23,39 +24,48 @@ Widget filterChip(
       child: SizedBox(
         height: 44,
         child: Center(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AnimatedScale(
-                scale: selected ? 1.2 : 1,
-                duration: const Duration(milliseconds: 350),
-                curve: Curves.elasticOut,
-                child: Icon(
-                  icon,
-                  color: selected
-                      ? design.accent
-                      : design.textSecondary,
-                  size: 17,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedScale(
+                  scale: selected ? 1.2 : 1,
+                  duration: const Duration(milliseconds: 350),
+                  curve: Curves.elasticOut,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    transitionBuilder: (child, animation) =>
+                        ScaleTransition(scale: animation, child: child),
+                    child: Icon(
+                      selected ? (activeIcon ?? icon) : icon,
+                      key: ValueKey(selected),
+                      color: selected
+                          ? design.accent
+                          : design.textSecondary,
+                      size: 17,
+                    ),
+                  ),
                 ),
-              ),
 
-              const SizedBox(width: 7),
+                const SizedBox(width: 7),
 
-              AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 250),
-                curve: Curves.easeOut,
-                style: design.subtitleStyle.copyWith(
-                  color: selected
-                      ? design.accent
-                      : design.textSecondary,
-                  fontWeight: selected
-                      ? FontWeight.w700
-                      : FontWeight.w500,
+                AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOut,
+                  style: design.subtitleStyle.copyWith(
+                    color: selected
+                        ? design.accent
+                        : design.textSecondary,
+                    fontWeight: selected
+                        ? FontWeight.w700
+                        : FontWeight.w500,
+                  ),
+                  child: Text(label),
                 ),
-                child: Text(label),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -222,7 +232,7 @@ class ReverseOrderRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final design = ref.watch(designProvider);
+    final design = ref.watch(activeDesignProvider);
     return Row(
       children: [
         Icon(Icons.swap_vert_rounded, size: 18, color: design.textSecondary),

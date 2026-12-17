@@ -78,8 +78,8 @@ class _HeaderState extends ConsumerState<Header> {
 
   @override
   Widget build(BuildContext context) {
-    final design = ref.watch(designProvider);
-    final favoritesOnly = ref.watch(favoritesOnlyProvider);
+    final design = ref.watch(activeDesignProvider);
+    final homeTab = ref.watch(homeTabProvider);
     final compact = widget.compact;
     final songCount = widget.songCount;
     final pageName = widget.pageName;
@@ -134,13 +134,14 @@ class _HeaderState extends ConsumerState<Header> {
 
               ThemeSwitcher(
                 clipper: const ThemeSwitcherCirclePlusClipper(),
+
                 builder: (switcherContext) {
                   return PopupMenuButton<_HeaderMenuAction>(
                     key: _moreButtonKey,
                     tooltip: 'Menu',
                     borderRadius: BorderRadius.circular(16),
                     color: design.menuColor,
-                    elevation: 6,
+                    elevation: 0,
                     icon: const Icon(Icons.more_vert),
 
                     onSelected: (action) {
@@ -150,14 +151,15 @@ class _HeaderState extends ConsumerState<Header> {
                             switcherContext,
                             ref,
                             AppStyle.light,
-                            delay: _menuCloseDelay,
+                            delay: Duration(microseconds: 800),
+
                           );
                         case _HeaderMenuAction.dark:
                           switchAppTheme(
                             switcherContext,
                             ref,
                             AppStyle.dark,
-                            delay: _menuCloseDelay,
+                            delay: Duration(microseconds: 800),
                           );
                         case _HeaderMenuAction.refresh:
                           ref.read(libraryControllerProvider.notifier).refresh();
@@ -313,7 +315,7 @@ class _HeaderState extends ConsumerState<Header> {
             ),
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final itemWidth = (constraints.maxWidth - 8) / 2;
+                final itemWidth = (constraints.maxWidth - 16) / 3;
 
                 return SizedBox(
                   height: 44,
@@ -322,7 +324,7 @@ class _HeaderState extends ConsumerState<Header> {
                       AnimatedPositioned(
                         duration: const Duration(milliseconds: 450),
                         curve: Curves.easeOutBack,
-                        left: favoritesOnly ? itemWidth + 8 : 0,
+                        left: homeTab.index * (itemWidth + 8),
                         top: 0,
                         bottom: 0,
                         width: itemWidth,
@@ -338,33 +340,39 @@ class _HeaderState extends ConsumerState<Header> {
                         children: [
                           Expanded(
                             child: filterChip(
-                              'All musics',
-                              !favoritesOnly,
-                              () => ref.read(favoritesOnlyProvider.notifier).state = false,
+                              'All music',
+                              homeTab == HomeTab.all,
+                              () => ref.read(homeTabProvider.notifier).state =
+                                  HomeTab.all,
                               ref,
-                              SolarIconsBold.musicNotes,
+                              SolarIconsOutline.musicNotes,
+                              activeIcon: SolarIconsBold.musicNotes,
                             ),
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: filterChip(
                               'Favorites',
-                              favoritesOnly,
-                              () => ref.read(favoritesOnlyProvider.notifier).state = true,
+                              homeTab == HomeTab.favorites,
+                              () => ref.read(homeTabProvider.notifier).state =
+                                  HomeTab.favorites,
                               ref,
-                              SolarIconsBold.heartAngle,
+                              SolarIconsOutline.heartAngle,
+                              activeIcon: SolarIconsBold.heartAngle,
                             ),
                           ),
-                          // const SizedBox(width: 8),
-                          // Expanded(
-                          //   child: filterChip(
-                          //     'Downloaded',
-                          //     favoritesOnly,
-                          //     () => ref.read(favoritesOnlyProvider.notifier).state = true,
-                          //     ref,
-                          //     SolarIconsBold.heartAngle,
-                          //   ),
-                          // ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: filterChip(
+                              'Recommended',
+                              homeTab == HomeTab.recommended,
+                              () => ref.read(homeTabProvider.notifier).state =
+                                  HomeTab.recommended,
+                              ref,
+                              SolarIconsOutline.stars,
+                              activeIcon: SolarIconsBold.stars,
+                            ),
+                          ),
                         ],
                       ),
                     ],

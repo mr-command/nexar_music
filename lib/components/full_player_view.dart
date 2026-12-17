@@ -17,7 +17,7 @@ class FullPlayerView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final design = ref.watch(designProvider);
+    final design = ref.watch(activeDesignProvider);
     final song = ref.watch(currentSongProvider);
 
     final isPlaying = ref.watch(isPlayingProvider).value ?? false;
@@ -48,12 +48,15 @@ class FullPlayerView extends ConsumerWidget {
         ),
       );
     }
-  final isFavorite = ref.watch(
+    final isFavorite = ref.watch(
       favoritesProvider.select(
       (favorites) => favorites.contains(song.path),
     ),
   );
+    final seekStyle = ref.watch(seekBarStyleProvider);
+    final circular = seekStyle == SeekBarStyle.curved;
     final artSize = compact ? 260.0 : 300.0;
+    final circularSize = compact ? 218.0 : 248.0;
     final playerTint = Color.alphaBlend(
       design.accent.withAlpha(30),
       design.menuColor,
@@ -89,8 +92,11 @@ class FullPlayerView extends ConsumerWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          artwork,
-          const SizedBox(height: 26),
+          if (circular)
+            CircularPlayerArt(song: song, diameter: circularSize)
+          else
+            artwork,
+          const SizedBox(height: 18),
           Text(
             song.title,
             textAlign: TextAlign.center,
@@ -136,9 +142,9 @@ class FullPlayerView extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 18),
-          const SeekBar(withLabels: true),
-          const SizedBox(height: 6),
+          const SizedBox(height: 14),
+          if (!circular) const SeekBar(withLabels: true),
+          if (!circular) const SizedBox(height: 6),
           TransportControls(
             song: song,
             size: 28,

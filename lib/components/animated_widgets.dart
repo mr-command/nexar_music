@@ -84,7 +84,7 @@ class _AnimatedSearchBarState
 
   @override
   Widget build(BuildContext context) {
-    final design = ref.watch(designProvider);
+    final design = ref.watch(activeDesignProvider);
 
     return SizedBox(
   width: widget.width + 44,

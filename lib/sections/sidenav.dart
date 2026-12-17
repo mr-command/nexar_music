@@ -16,8 +16,8 @@ class SideNav extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final design = ref.watch(designProvider);
-    final favoritesOnly = ref.watch(favoritesOnlyProvider);
+    final design = ref.watch(activeDesignProvider);
+    final homeTab = ref.watch(homeTabProvider);
     final favoritesCount = ref.watch(favoritesProvider).length;
 
     Widget navItem({
@@ -113,17 +113,24 @@ class SideNav extends ConsumerWidget {
                 navItem(
                   icon: Icons.library_music_rounded,
                   label: 'All music',
-                  selected: !favoritesOnly,
+                  selected: homeTab == HomeTab.all,
                   onTap: () =>
-                      ref.read(favoritesOnlyProvider.notifier).state = false,
+                      ref.read(homeTabProvider.notifier).state = HomeTab.all,
                 ),
                 navItem(
                   icon: Icons.favorite_rounded,
                   label: 'Favorites',
-                  selected: favoritesOnly,
+                  selected: homeTab == HomeTab.favorites,
                   badge: favoritesCount > 0 ? '$favoritesCount' : null,
-                  onTap: () =>
-                      ref.read(favoritesOnlyProvider.notifier).state = true,
+                  onTap: () => ref.read(homeTabProvider.notifier).state =
+                      HomeTab.favorites,
+                ),
+                navItem(
+                  icon: Icons.auto_awesome_rounded,
+                  label: 'Recommended',
+                  selected: homeTab == HomeTab.recommended,
+                  onTap: () => ref.read(homeTabProvider.notifier).state =
+                      HomeTab.recommended,
                 ),
                 const Spacer(),
                 if (expanded)

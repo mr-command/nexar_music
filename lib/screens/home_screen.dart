@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:animated_theme_switcher_plus/animated_theme_switcher_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -99,7 +101,7 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final design = ref.watch(designProvider);
+    final design = ref.watch(activeDesignProvider);
     int index = ref.watch(navbarindexProvider);
     return PremiumThemeSwitchingArea(
       
@@ -108,12 +110,13 @@ class HomeScreen extends ConsumerWidget {
         body: Stack(
           children: [
       
-      
+
           Positioned.fill(
             child: AnimatedSwitcher(
+            
             duration: const Duration(milliseconds: 350),
             switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
+            // switchOutCurve: Curves.easeInCubic,
             transitionBuilder: (child, animation) {
               final offsetAnimation = Tween<Offset>(
                 begin: const Offset(0.1, 0),
@@ -121,7 +124,7 @@ class HomeScreen extends ConsumerWidget {
               ).animate(
                 CurvedAnimation(
                   parent: animation,
-                  curve: Curves.easeOutCubic,
+                  curve: Curves.easeInOutQuart,
                 ),
               );
       
@@ -145,7 +148,45 @@ class HomeScreen extends ConsumerWidget {
             ),
           ),
         ),
-      
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 160,
+          child: Stack(
+            children: [
+              // Blur اصلی
+              Positioned.fill(
+                child: ClipRect(
+                  child: const SizedBox.expand(),
+                ),
+              ),
+
+              // کنترل تدریجی شدت Blur
+              Positioned.fill(
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (bounds) {
+                    return const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        Colors.transparent,
+                        Colors.black
+                        
+                      ],
+                      stops: [0.0, 0.3, 1.0],
+                    ).createShader(bounds);
+                  },
+                  child: Container(
+                    color: design.menuColor
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       
             Positioned(
               // top: 400,
@@ -167,12 +208,12 @@ class HomeScreen extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 6),
               decoration: BoxDecoration(
                 boxShadow: [
-                  BoxShadow(
-                    offset: Offset(0, 4),
-                    color: design.textSecondary.withAlpha(50),
-                    blurRadius: 2
+                  // BoxShadow(
+                  //   offset: Offset(0, 4),
+                  //   color: design.textSecondary.withAlpha(50),
+                  //   blurRadius: 2
 
-                  )
+                  // )
                 ],
                 color: design.surfaceColor,
                 borderRadius: BorderRadius.circular(20),
@@ -207,38 +248,39 @@ class HomeScreen extends ConsumerWidget {
                     ),
                   ),
       
-                  // Expanded(
-                  //   child: NavItem(
-                  //     icon: index == 2
-                  //     ?SolarIconsOutline.playlist
-                  //     : SolarIconsOutline.playlistMinimalistic,
-                  //     label: 'Playlist',
-                  //     selected: index == 2,
-                  //     color: design.accent,
-                  //     onTap: () {
-                  //       ref.read(navbarindexProvider.notifier).state = 2;
-                  //     },
-                  //   ),
-                  // ),
+                  Expanded(
+                    child: NavItem(
+                      icon: index == 2
+                      ?SolarIconsOutline.playlist
+                      : SolarIconsOutline.playlistMinimalistic,
+                      label: 'Playlist',
+                      selected: index == 2,
+                      color: design.accent,
+                      onTap: () {
+                        ref.read(navbarindexProvider.notifier).state = 2;
+                      },
+                    ),
+                  ),
       
-                  // Expanded(
-                  //   child: NavItem(
-                  //     icon: index == 3
-                  //     ?SolarIconsOutline.settings
-                  //     : SolarIconsOutline.settingsMinimalistic,
-                  //     label: 'settings',
-                  //     selected: index == 3,
-                  //     color: design.accent,
-                  //     onTap: () {
-                  //       ref.read(navbarindexProvider.notifier).state = 3;
-                  //     },
-                  //   ),
-                  // ),
+                  Expanded(
+                    child: NavItem(
+                      icon: index == 3
+                      ?SolarIconsOutline.settings
+                      : SolarIconsOutline.settingsMinimalistic,
+                      label: 'settings',
+                      selected: index == 3,
+                      color: design.accent,
+                      onTap: () {
+                        ref.read(navbarindexProvider.notifier).state = 3;
+                      },
+                    ),
+                  ),
                 ],
               ),
             )
             ),
           ),
+
           ],
         ),
       

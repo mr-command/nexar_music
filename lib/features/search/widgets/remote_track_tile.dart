@@ -14,7 +14,7 @@ class RemoteTrackTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final design = ref.watch(designProvider);
+    final design = ref.watch(activeDesignProvider);
     final status = ref.watch(
       downloadsProvider.select((downloads) => downloads[track.id]),
     );
